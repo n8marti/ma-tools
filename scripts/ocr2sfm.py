@@ -32,24 +32,30 @@ Candidate tasks for this script:
 
 import argparse
 import re
+import unicodedata
 from pathlib import Path
 
 EOL_HYPHEN_RE = re.compile(r"\b- *\n")
+EOL_SPACE_RE = re.compile(r" +\n")
 MULTI_SPACE_RE = re.compile(r" {2,}")
 MID_PARA_NEWLINE_RE = re.compile(r"(?<!\\[a-z]])\n(?=[^\n\\])")
-EOL_SPACE_RE = re.compile(r" +\n")
+REPEATED_NEWLINE_RE = re.compile(r"\n{2,}")
+NORM_MODE_DEFAULT = "NFC"
+V_RE_DEFAULT = " ([0-9]+) "
 
 
 def ma_char_subs(text):
     """Common substitutions; e.g. line-break hyphens -> "?-?" """
     # Add line-break uncertain hyphens.
     text = EOL_HYPHEN_RE.sub("?-?", text)
-    # Ensure NFC?
     return text
 
 
 def add_p_markers(text):
-    text = re.sub(r"\n\n", r"\n\\p\n", text, flags=re.MULTILINE)
+    # Don't allow EOF \p marker.
+    text = text.rstrip('\n') + "\n"
+    # Insert \p marker in between each pair of consecutive newlines.
+    text = REPEATED_NEWLINE_RE.sub(r"\n\\p\n", text)
     return text
 
 
@@ -66,14 +72,23 @@ def final_cleanup(text):
     text = MID_PARA_NEWLINE_RE.sub(" ", text)
     # Remove line-end spaces.
     text = EOL_SPACE_RE.sub(r"\n", text)
+    # Ensure single EOF newline.
+    text = text.rstrip("\n") + "\n"
     return text
+
+
+def normalize(text, form):
+    return unicodedata.normalize(form, text)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("FILE", type=Path, help="text file to be converted to SFM")
-    ap.add_argument("-v", "--verse-pattern", type=str, default=" ([0-9]+) ",
-        help="regex pattern to match verse numbers",
+    ap.add_argument("-f", "--normalization-form", type=str, default=NORM_MODE_DEFAULT,
+        help=f"normalization form [{NORM_MODE_DEFAULT}]"
+    )
+    ap.add_argument("-v", "--verse-pattern", type=str, default=V_RE_DEFAULT,
+        help=f"regex pattern to match verse numbers [{V_RE_DEFAULT}]",
     )
     args = ap.parse_args()
     infile = args.FILE
@@ -81,8 +96,10 @@ def main():
     text = args.FILE.read_text()
     text = ma_char_subs(text)
     text = add_p_markers(text)
+    # MULTILINE flag needed here b/c user-passed regex might use line-based "^" or "$".
     text = add_v_markers(text, re.compile(args.verse_pattern, flags=re.MULTILINE))
     text = final_cleanup(text)
+    text = normalize(text, args.normalization_form)
     outfile.write_text(text)
 
 
