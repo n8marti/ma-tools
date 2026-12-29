@@ -46,7 +46,8 @@ def main():
             ]
         )
     elif (in_dir / "whitelist.txt").is_file():
-        cmd_opts.extend(["-c", f"tessedit_char_whitelist={in_dir / 'whitelist.txt'}"])
+        chars = (in_dir / "whitelist.txt").read_text(encoding="utf-8").strip()
+        cmd_opts.extend(["-c", f"tessedit_char_whitelist={chars}"])
 
     if args.wordlist and args.wordlist.is_file():
         cmd_opts.extend(["--user-words", str(args.wordlist)])
