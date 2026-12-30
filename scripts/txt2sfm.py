@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
 r"""
-ocr2sfm - convert a raw TXT file from OCR source to a loose (MA) SFM/USFM file.
+txt2sfm - convert a raw TXT file from OCR source to a WEBBS SFM/USFM file.
 
-    ocr2sfm JER22F-hsb.ocr.txt
+    txt2sfm.py JER22F-hsb.ocr.txt
 
-Candidate tasks for this script:
-    1. Double-check for common OCR errors in the file.
-      - 1/l/I
-      - O/0
-      - random capitalization
-      - other confused characters
+Tasks for this script:
     1. Do MA substitutions.  (can be done manually or using Easy-KeyEdit4)
       - Create new, properly-named TXT/SFM file.
       - Paste text from OCR file.
