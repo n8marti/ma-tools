@@ -41,6 +41,8 @@ V_RE_DEFAULT = " ([0-9]+) "
 
 def ma_char_subs(text):
     """Common substitutions; e.g. line-break hyphens -> "?-?" """
+    # For Fraktur script use contemporary "s".
+    text = text.replace("ſ", "s")
     # Add line-break uncertain hyphens.
     text = EOL_HYPHEN_RE.sub("?-?", text)
     return text
